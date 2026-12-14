@@ -374,6 +374,7 @@ db.films.distinct("grades.grade")
 **Explication.** On parcourt le champ `grade` de toutes les évaluations et on garde une seule occurrence de chaque lettre.
 
 **Résultat.** **6 grades** : `["A", "B", "C", "D", "E", "F"]`.
+
 **14. Films dans lesquels joue au moins un des trois artistes indiqués.**
 
 ```javascript

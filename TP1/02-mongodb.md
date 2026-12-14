@@ -1,7 +1,5 @@
 # TP1 · MongoDB
 
-**Khaoula CHAREF — Université Sorbonne Paris Nord**
-
 ## Partie 2 · Prise en main de MongoDB
 
 Dans cette partie, on travaille sur le catalogue de films de la base documentaire `sample_mflix`.
@@ -254,7 +252,7 @@ On place `year` en premier, en ordre croissant, puis `imdb.rating` en ordre déc
 
 ## Partie 3 · Questions sur la base de films
 
-On travaille ici sur la base `lesfilms` et sa collection `films`. Les résultats ci-dessous ont été vérifiés à partir du fichier fourni, `films.json`. Les noms des champs diffèrent de ceux de la partie précédente : chaque film possède notamment un champ `genre` au singulier et un tableau `grades` qui contient ses évaluations.
+On travaille ici sur la base `lesfilms` et sa collection `films`.
 
 ### Importer et examiner les documents
 
@@ -304,13 +302,15 @@ db.films.find(
 )
 ```
 
-| Film retenu | Notes affichées |
+**Explication.** On sélectionne un film dès qu’une de ses notes dépasse 10. La projection renvoie ensuite toutes ses notes, ce qui explique le 4 de *L’Homme de Rio*.
+
+**Résultat.** **3 films.**
+
+| Titre | Notes renvoyées |
 |---|---|
-| L’Homme de Rio | 4, 30, 34, 28 |
+| L'Homme de Rio | 4, 30, 34, 28 |
 | Nikita | 88, 36, 74, 62 |
 | Les tontons flingueurs | 35, 48, 64, 42 |
-
-Pour *L’Homme de Rio*, la note 30 suffit à sélectionner le film. La projection affiche ensuite toutes ses notes, ce qui explique la présence du 4.
 
 **11. Films français d’action dont toutes les notes sont supérieures à 10.**
 
@@ -325,7 +325,7 @@ db.films.find(
 )
 ```
 
-On exige au moins une évaluation, puis on exclut tout film qui possède une note inférieure ou égale à 10. On conserve **Nikita** et **Les tontons flingueurs**. *L’Homme de Rio* est éliminé à cause de son 4. L’énoncé mentionne aussi le seuil de 40 dans cette question. Si on applique strictement « toutes les notes supérieures à 40 », aucun des trois films ne convient.
+On exige au moins une évaluation, puis on exclut tout film qui possède une note inférieure ou égale à 10. On conserve **Nikita** et **Les tontons flingueurs**. *L’Homme de Rio* est éliminé à cause de son 4. Et si le seuil est de 40 dans cette question. Si on applique strictement « toutes les notes supérieures à 40 », aucun des trois films ne convient.
 
 ### Explorer les valeurs, les acteurs et les résumés
 
@@ -335,10 +335,45 @@ On exige au moins une évaluation, puis on exclut tout film qui possède une not
 db.films.distinct("genre")
 ```
 
-On trouve **22 valeurs distinctes**, présentées ici par ordre alphabétique : Action, Adventure, Aventure, Comedy, Comédie, Crime, Drama, Drame, Fantastique, Fantasy, Guerre, Histoire, Horreur, Musique, Mystery, Mystère, Romance, Science Fiction, Science-Fiction, Thriller, War et Western. MongoDB conserve les libellés tels qu’ils figurent dans les documents. Cela explique, par exemple, la présence de « Drama » et « Drame ».
+**Explication.** On extrait les valeurs distinctes de `genre`. Deux libellés différents, par exemple « Drama » et « Drame », sont comptés séparément.
 
-**13. Grades attribués.** Avec `db.films.distinct("grades.grade")`, on parcourt les évaluations de tous les films et on retrouve **six lettres** : A, B, C, D, E et F.
+**Résultat.** **22 genres**, classés ici par ordre alphabétique.
 
+```json
+[
+  "Action",
+  "Adventure",
+  "Aventure",
+  "Comedy",
+  "Comédie",
+  "Crime",
+  "Drama",
+  "Drame",
+  "Fantastique",
+  "Fantasy",
+  "Guerre",
+  "Histoire",
+  "Horreur",
+  "Musique",
+  "Mystery",
+  "Mystère",
+  "Romance",
+  "Science Fiction",
+  "Science-Fiction",
+  "Thriller",
+  "War",
+  "Western"
+]
+```
+#### 13. Lister les grades attribués
+
+```javascript
+db.films.distinct("grades.grade")
+```
+
+**Explication.** On parcourt le champ `grade` de toutes les évaluations et on garde une seule occurrence de chaque lettre.
+
+**Résultat.** **6 grades** : `["A", "B", "C", "D", "E", "F"]`.
 **14. Films dans lesquels joue au moins un des trois artistes indiqués.**
 
 ```javascript
@@ -350,6 +385,27 @@ db.films.find(
 
 `$in` cherche l’un des trois identifiants dans la distribution. La requête renvoie **0 film** : dans ce fichier, les acteurs sont décrits par leur prénom, leur nom et leur année de naissance, sans champ `_id`. On peut vérifier cette limite avec `db.films.countDocuments({ "actors._id": { $exists: true } })`, qui donne également **0**. Pour identifier ces acteurs par leur nom, il faudrait disposer de la correspondance avec les identifiants de l’énoncé.
 
+**Variante avec les champs disponibles.** Pour retrouver les trois artistes du sujet, il faudrait connaître les noms qui correspondent à leurs identifiants. On illustre la même recherche avec trois acteurs présents dans le fichier, Leonardo DiCaprio, Kate Winslet et Tom Hardy.
+
+```javascript
+db.films.find(
+  { "actors.last_name": { $in: ["DiCaprio", "Winslet", "Hardy"] } },
+  { _id: 0, title: 1 }
+)
+```
+
+**Explication.** On remplace `actors._id` par `actors.last_name` et les trois identifiants par les trois noms de famille. On garde `$in` car un seul de ces noms dans la distribution suffit pour retenir le film. La projection affiche son titre. Ainsi, *Titanic* apparaît une seule fois, même si DiCaprio et Winslet y jouent tous les deux.
+
+**Résultat pour ces trois acteurs.** On obtient **7 films**.
+
+- Eternal Sunshine of the Spotless Mind
+- Titanic
+- Raison et Sentiments
+- Inception
+- The Dark Knight Rises
+- Django Unchained
+- The Revenant
+
 **15. Films sans résumé.**
 
 ```javascript
@@ -359,7 +415,18 @@ db.films.find(
 )
 ```
 
-On couvre une chaîne vide, une valeur nulle ou un champ absent. Un seul film correspond : **Star Wars, épisode IX**, dont le champ `summary` contient la chaîne vide `""`.
+**Explication.** On recherche un résumé vide, nul ou absent. Le document trouvé contient une chaîne vide.
+
+**Résultat.** **1 film.**
+
+```json
+[
+  {
+    "title": "Star Wars, épisode IX",
+    "summary": ""
+  }
+]
+```
 
 **16. Films de 1997 avec Leonardo DiCaprio.**
 
@@ -370,7 +437,18 @@ db.films.find(
 )
 ```
 
-On impose simultanément l’année et la présence de l’acteur. Grâce à `$elemMatch`, le prénom et le nom doivent appartenir au même membre de la distribution. On obtient **Titanic (1997)**.
+**Explication.** On combine les deux critères. Avec `$elemMatch`, le prénom et le nom doivent appartenir au même acteur.
+
+**Résultat.** **1 film.**
+
+```json
+[
+  {
+    "title": "Titanic",
+    "year": 1997
+  }
+]
+```
 
 **17. Films de 1997 ou avec Leonardo DiCaprio.**
 
@@ -383,5 +461,18 @@ db.films.find(
   { _id: 0, title: 1, year: 1 }
 )
 ```
+**Explication.** Avec `$or`, satisfaire une seule condition suffit. *Titanic* satisfait les deux et apparaît une seule fois.
 
-On retrouve **9 films**. La première condition retient les six films de 1997 : *Jackie Brown*, *Le monde perdu : Jurassic Park*, *Starship Troopers*, *Titanic*, *Volte/Face* et *On connaît la chanson*. La seconde ajoute trois films d’autres années : *Inception* (2010), *Django Unchained* (2012) et *The Revenant* (2015). *Titanic* vérifie les deux conditions et apparaît une seule fois.
+**Résultat.** **9 films.**
+
+| Titre | Année |
+|---|---:|
+| Jackie Brown | 1997 |
+| Le monde perdu : Jurassic Park | 1997 |
+| Starship Troopers | 1997 |
+| Titanic | 1997 |
+| Volte/Face | 1997 |
+| On connaît la chanson | 1997 |
+| Inception | 2010 |
+| Django Unchained | 2012 |
+| The Revenant | 2015 |
